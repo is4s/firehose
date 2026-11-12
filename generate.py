@@ -83,13 +83,8 @@ DEFAULT_STAGING_INPUT_DIR = join(FIREHOSE_ROOT, "staging")
 DEFAULT_OUTPUT_DIR = join(FIREHOSE_ROOT, "output")
 
 # Runners
-ASPN_CODEGEN_RUNNER = join(FIREHOSE_ROOT, "runners", "convert_aspn_yaml.py")
-FASTDDS_RUNNER = join(FIREHOSE_ROOT, "runners", "gen_fastdds.py")
-
-# Add some PYTHONPATH entries necessary for the runners to work
-os.environ["PYTHONPATH"] = os.pathsep.join(
-    [FIREHOSE_ROOT, os.environ.get("PYTHONPATH", "")]
-)
+ASPN_CODEGEN_RUNNER = "firehose.runners.convert_aspn_yaml"
+FASTDDS_RUNNER = "firehose.runners.gen_fastdds"
 
 
 class FirehoseArgParse(argparse.ArgumentParser):
@@ -117,7 +112,7 @@ class FirehoseTarget:
 
     @property
     def cmd(self):
-        return [sys.executable, self.runner] + self.cmd_args
+        return [sys.executable, "-m", self.runner] + self.cmd_args
 
     def __repr__(self):
         return self.name

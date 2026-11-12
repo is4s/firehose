@@ -19,6 +19,9 @@ dependencies = [
     'pyyaml',
 ]
 
+scripts.firehose_convert_aspn_yaml = "firehose.runners.convert_aspn_yaml:main"
+scripts.firehose_gen_fastdds = "firehose.runners.gen_fastdds:main"
+
 [dependency-groups]
 dev = [
     'pip',
@@ -26,6 +29,14 @@ dev = [
     'mypy>=1.9.0',
     'pybind11-stubgen>=2.5.5',
 ]
+
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [ "setuptools>=68" ]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["firehose*"]
 
 [tool.black]
 line-length = 79
