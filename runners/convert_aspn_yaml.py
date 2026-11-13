@@ -242,6 +242,11 @@ def main():
         default=[],
     )
     parser.add_argument(
+        "--skip_core_set",
+        action='store_true',
+        help="Skip generating the core set of ASPN messages",
+    )
+    parser.add_argument(
         "-m",
         "--metadata_ext",
         action='store_true',
@@ -254,11 +259,15 @@ def main():
     backend.set_output_root_folder(args.output_directory)
 
     # Prepend so user specified can override defaults if necessary
-    ASPN_ICD_DIRS[:0] = args.extra_icd_dirs
+    if not args.skip_core_set:
+        icd_directories = ASPN_ICD_DIRS
+    else:
+        icd_directories = []
+    icd_directories[:0] = args.extra_icd_dirs
     yaml_files = []
     base_filenames = []
 
-    for directory in ASPN_ICD_DIRS:
+    for directory in icd_directories:
         yamls_in_dir = glob(join(get_aspn_icd_root(), directory, '*.yaml'))
         yamls_in_dir.sort()
         # Don't add duplicate types. First in wins.
