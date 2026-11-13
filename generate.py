@@ -236,41 +236,6 @@ def clean_output_directory(output_dir: str) -> None:
         os.chdir(original_dir)
 
 
-def configure_extra_icds(
-    aspn_icd_dir: str, extra_icd_files_dir: str | None
-) -> None:
-    """
-    Adds any additional YAML files from extra_icd_files_dir to aspn_icd_dir.
-    """
-
-    # Define the lookup dictionary for file prefixes and target folders
-    prefix_to_folder = {
-        "measurement_": "measurements",
-        "metadata_": "metadata",
-        "type_": "types",
-    }
-
-    # Create the temporary directory structure
-    if extra_icd_files_dir is not None:
-        if extra_icd_files_dir:
-            for file_path in glob(
-                join(extra_icd_files_dir, '**', '*.yaml'), recursive=True
-            ):
-                file_name = os.path.basename(file_path)
-                for prefix, folder in prefix_to_folder.items():
-                    if file_name.startswith(prefix):
-                        dst_dir = join(aspn_icd_dir, folder)
-                        print(
-                            f"Copying custom extension file '{file_path}' to '{dst_dir}'"
-                        )
-                        shutil.copy(file_path, dst_dir)
-                        break
-                else:
-                    print(
-                        f"Error: Unknown file type for {file_name}. File was not copied."
-                    )
-
-
 def collect_all_targets(targets_to_generate, targets_list):
     all_targets = {}
     visited = set()
@@ -663,13 +628,6 @@ def get_args() -> argparse.Namespace:
             "optionally staging the output for use in aspn-generated"
         )
     )
-
-    parser.add_argument(
-        "--aspn-icd-dir",
-        metavar="",
-        help=("Directory containing input Aspn YAML files for generation."),
-        type=normalized_path,
-    )
     parser.add_argument(
         "--extra-icd-files-dir",
         default=None,
@@ -741,21 +699,46 @@ def get_args() -> argparse.Namespace:
 
 def create_targets(args: argparse.Namespace) -> dict[str, FirehoseTarget]:
     # Now define the targets
+    if args.extra_icd_files_dir is not None:
+        extra_icd_files_dir = args.extra_icd_files_dir
+    else:
+        extra_icd_files_dir = ''
     targets = [
         FirehoseTarget(
             name="aspn_c",
             runner=ASPN_CODEGEN_RUNNER,
-            cmd_args=["-d", join(args.output_dir, "aspn-c"), "-o", "c"],
+            cmd_args=[
+                "-d",
+                join(args.output_dir, "aspn-c"),
+                "-o",
+                "c",
+                "-e",
+                extra_icd_files_dir,
+            ],
         ),
         FirehoseTarget(
             name="aspn_cpp",
             runner=ASPN_CODEGEN_RUNNER,
-            cmd_args=["-d", join(args.output_dir, "aspn-cpp"), "-o", "cpp"],
+            cmd_args=[
+                "-d",
+                join(args.output_dir, "aspn-cpp"),
+                "-o",
+                "cpp",
+                "-e",
+                extra_icd_files_dir,
+            ],
         ),
         FirehoseTarget(
             name="aspn_lcm",
             runner=ASPN_CODEGEN_RUNNER,
-            cmd_args=["-d", join(args.output_dir, "aspn-lcm"), "-o", "lcm"],
+            cmd_args=[
+                "-d",
+                join(args.output_dir, "aspn-lcm"),
+                "-o",
+                "lcm",
+                "-e",
+                extra_icd_files_dir,
+            ],
             post_run=post_aspn_lcm,
             post_run_args=[args.output_dir, args.staging_input_dir],
         ),
@@ -769,6 +752,8 @@ def create_targets(args: argparse.Namespace) -> dict[str, FirehoseTarget]:
                 ),
                 "-o",
                 "dds",
+                "-e",
+                extra_icd_files_dir,
             ],
         ),
         FirehoseTarget(
@@ -783,6 +768,8 @@ def create_targets(args: argparse.Namespace) -> dict[str, FirehoseTarget]:
                 ),
                 "-o",
                 "lcmtranslations",
+                "-e",
+                extra_icd_files_dir,
             ],
         ),
         FirehoseTarget(
@@ -794,12 +781,21 @@ def create_targets(args: argparse.Namespace) -> dict[str, FirehoseTarget]:
                 "-o",
                 "json",
                 "-m",
+                "-e",
+                extra_icd_files_dir,
             ],
         ),
         FirehoseTarget(
             name="aspn_py",
             runner=ASPN_CODEGEN_RUNNER,
-            cmd_args=["-d", join(args.output_dir, "aspn-py"), "-o", "py"],
+            cmd_args=[
+                "-d",
+                join(args.output_dir, "aspn-py"),
+                "-o",
+                "py",
+                "-e",
+                extra_icd_files_dir,
+            ],
         ),
         FirehoseTarget(
             name="aspn_dds_cpp",
@@ -829,6 +825,8 @@ def create_targets(args: argparse.Namespace) -> dict[str, FirehoseTarget]:
                 ),
                 "-o",
                 "ros",
+                "-e",
+                extra_icd_files_dir,
             ],
         ),
         FirehoseTarget(
@@ -845,6 +843,8 @@ def create_targets(args: argparse.Namespace) -> dict[str, FirehoseTarget]:
                 ),
                 "-o",
                 "ros_translations",
+                "-e",
+                extra_icd_files_dir,
             ],
             dependencies=["aspn_ros"],
         ),
@@ -896,8 +896,6 @@ def main() -> None:
         targets_to_generate = prompt_for_targets(list(all_targets.values()))
 
     clean_output_directory(args.output_dir)
-
-    configure_extra_icds(args.aspn_icd_dir, args.extra_icd_files_dir)
 
     run_generation_targets(targets_to_generate, all_targets)
 
